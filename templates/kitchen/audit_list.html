@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Food Safety & Hygiene Audits | Cloud Platter{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-shield-check text-success me-2"></i>Food Safety & Hygiene Audits
+            </h2>
+            <p class="text-muted mb-0">Daily kitchen inspection logs and uploaded compliance documents</p>
+        </div>
+        <div class="mt-2 mt-md-0">
+            <a href="{% url 'audit_upload' %}" class="btn btn-primary-custom">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Upload Inspection Report
+            </a>
+        </div>
+    </div>
+
+    {% if audits %}
+        <div class="card card-custom">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Inspection Title</th>
+                            <th>Station Section</th>
+                            <th>Hygiene Score</th>
+                            <th>Auditor (Staff)</th>
+                            <th>Date Logged</th>
+                            <th>Audit Attachment (File)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for audit in audits %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ audit.title }}</div>
+                                    <small class="text-muted">{{ audit.notes|truncatewords:10 }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ audit.get_section_display }}</span>
+                                </td>
+                                <td>
+                                    {% if audit.hygiene_score >= 90 %}
+                                        <span class="badge bg-success fs-6">{{ audit.hygiene_score }}% (Excellent)</span>
+                                    {% elif audit.hygiene_score >= 75 %}
+                                        <span class="badge bg-warning text-dark fs-6">{{ audit.hygiene_score }}% (Satisfactory)</span>
+                                    {% else %}
+                                        <span class="badge bg-danger fs-6">{{ audit.hygiene_score }}% (Requires Action)</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <i class="bi bi-person me-1"></i>{{ audit.auditor.username }}
+                                </td>
+                                <td>{{ audit.created_at|date:"M d, Y @ h:i A" }}</td>
+                                <td>
+                                    {% if audit.document %}
+                                        <a href="{{ audit.document.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-file-earmark-arrow-down me-1"></i> View / Download Document
+                                        </a>
+                                    {% else %}
+                                        <span class="text-muted small">No file</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="card card-custom p-5 text-center">
+            <i class="bi bi-file-earmark-check fs-1 text-muted mb-2"></i>
+            <h4 class="fw-bold">No food safety audits uploaded yet</h4>
+            <p class="text-muted">Staff can upload daily checklist documents, temperature logs, and hygiene certificates.</p>
+            <div>
+                <a href="{% url 'audit_upload' %}" class="btn btn-primary-custom">
+                    <i class="bi bi-cloud-arrow-up me-1"></i> Upload First Audit
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

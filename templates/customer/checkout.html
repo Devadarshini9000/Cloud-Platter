@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout & Confirm Order | Cloud Platter{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card card-custom p-4 mb-4">
+                <h4 class="fw-bold mb-3 border-bottom pb-2">
+                    <i class="bi bi-geo-alt text-danger me-2"></i>Delivery & Contact Details
+                </h4>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Recipient Full Name *</label>
+                        {{ form.customer_name }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Contact Mobile Phone *</label>
+                        {{ form.customer_phone }}
+                        <small class="text-muted">Delivery partner will call this number upon arrival.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Delivery Address *</label>
+                        {{ form.delivery_address }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Chef / Delivery Instructions (Optional)</label>
+                        {{ form.special_instructions }}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{% url 'cart' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Back to Cart
+                        </a>
+                        <button type="submit" class="btn btn-primary-custom px-4 py-2">
+                            <i class="bi bi-check-circle me-1"></i> Confirm & Place Order (₹{{ total_amount }})
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card card-custom p-4">
+                <h5 class="fw-bold mb-3 border-bottom pb-2">Items in this Order</h5>
+                <ul class="list-group list-group-flush mb-3">
+                    {% for menu_item, qty, subtotal in order_items %}
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold">{{ qty }}x {{ menu_item.name }}</span>
+                                <div class="small text-muted">₹{{ menu_item.price }} each</div>
+                            </div>
+                            <span class="fw-bold text-dark">₹{{ subtotal }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-2">
+                    <span>Total Bill:</span>
+                    <span class="text-danger">₹{{ total_amount }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

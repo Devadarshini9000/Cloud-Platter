@@ -1,0 +1,225 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cloud Platter | Cloud Kitchen Management System{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'home' %}">
+                <i class="bi bi-fire text-danger me-2"></i>
+                <span>Cloud Platter</span>
+                <span class="brand-badge">Cloud Kitchen</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'home' %}"><i class="bi bi-house-door me-1"></i> Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'menu' %}"><i class="bi bi-journal-text me-1"></i> Food Menu</a>
+                    </li>
+
+                    {% if user.is_authenticated %}
+                        {% if user.profile.role == 'admin' or user.is_superuser %}
+                            <!-- Admin Role Navigation -->
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-warning fw-semibold" href="#" id="adminMenuDropdown" role="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-gear-fill me-1"></i> Admin Operations
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-dark shadow">
+                                    <li><a class="dropdown-item" href="{% url 'admin_dashboard' %}"><i class="bi bi-speedometer2 me-2 text-danger"></i>View Dashboard</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'menu_item_list' %}"><i class="bi bi-card-list me-2 text-warning"></i>Manage Food Items (CRUD)</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'file_manager' %}"><i class="bi bi-folder-check me-2 text-info"></i>Manage Files (Upload/Download)</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'user_list' %}"><i class="bi bi-people-fill me-2 text-success"></i>User Details & Order History</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'admin_coupon_list' %}"><i class="bi bi-ticket-perforated me-2 text-danger"></i>Coupons & Discounts</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'category_list' %}"><i class="bi bi-tags me-2"></i>Food Categories</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="{% url 'export_sales_csv' %}"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Export Sales (CSV)</a></li>
+                                </ul>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <!-- Cart Indicator (Session Based) -->
+                    <li class="nav-item me-2">
+                        <a class="nav-link position-relative" href="{% url 'cart' %}" title="View Cart">
+                            <i class="bi bi-cart3 fs-5"></i>
+                            {% if request.session.cart %}
+                                <span class="badge cart-badge">{{ request.session.cart|length }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+
+                    {% if user.is_authenticated %}
+                        {% if user.profile.role == 'customer' %}
+                            <li class="nav-item me-1">
+                                <a class="nav-link" href="{% url 'wishlist' %}">
+                                    <i class="bi bi-heart me-1 text-danger"></i> Favorites
+                                </a>
+                            </li>
+                            <li class="nav-item me-2">
+                                <a class="nav-link" href="{% url 'order_history' %}">
+                                    <i class="bi bi-clock-history me-1"></i> My Orders
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                                {% if user.profile.avatar %}
+                                    <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }}" class="rounded-circle me-2" style="width: 28px; height: 28px; object-fit: cover; border: 1.5px solid #fff;">
+                                {% else %}
+                                    <i class="bi bi-person-circle fs-5 me-1 text-light"></i>
+                                {% endif %}
+                                <span>{{ user.username }}</span>
+                                <span class="badge {% if user.profile.role == 'admin' or user.is_superuser %}bg-warning text-dark{% else %}bg-primary{% endif %} ms-2" style="font-size: 0.68rem; text-transform: uppercase;">
+                                    {{ user.profile.get_role_display|default:"User" }}
+                                </span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark shadow">
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'profile' %}">
+                                        <i class="bi bi-person-gear me-2"></i>Manage Profile
+                                    </a>
+                                </li>
+                                {% if user.profile.role == 'customer' %}
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'order_history' %}">
+                                            <i class="bi bi-receipt me-2"></i>Past Orders
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'admin_dashboard' %}">
+                                            <i class="bi bi-speedometer2 me-2"></i>Admin Dashboard
+                                        </a>
+                                    </li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="post" action="{% url 'logout' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item text-danger">
+                                            <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-1"></i> Sign In</a>
+                        </li>
+                        <li class="nav-item ms-lg-2">
+                            <a class="btn btn-sm btn-primary-custom" href="{% url 'register' %}">Create Account</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Session & Cookie Status Banner (Fulfills Session/Cookie Requirement) -->
+    {% if request.COOKIES.last_login_time or request.COOKIES.last_visit_time %}
+        <div class="bg-dark text-white-50 py-1 border-bottom" style="font-size: 0.78rem;">
+            <div class="container d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-shield-lock-fill text-success me-1"></i> SQLite3 DB Active & Authenticated
+                </span>
+                <span>
+                    {% if request.COOKIES.last_login_time %}
+                        <i class="bi bi-cookie me-1 text-warning"></i> Last session login: <strong>{{ request.COOKIES.last_login_time }}</strong>
+                    {% elif request.COOKIES.last_visit_time %}
+                        <i class="bi bi-cookie me-1 text-warning"></i> Last visited: <strong>{{ request.COOKIES.last_visit_time }}</strong>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Flash Messages -->
+    <div class="container mt-3">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="bi {% if message.tags == 'success' %}bi-check-circle-fill text-success{% elif message.tags == 'error' or message.tags == 'danger' %}bi-exclamation-triangle-fill text-danger{% else %}bi-info-circle-fill text-info{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow-1 py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container text-center">
+            <div class="row align-items-center">
+                <div class="col-md-6 text-md-start mb-2 mb-md-0">
+                    <span class="fw-bold text-light">Cloud Platter Cloud Kitchen System</span> &copy; 2026.
+                    <div class="small text-muted">Role-Based System: <strong>Customer</strong> & <strong>Admin</strong> | SQLite3 Backend</div>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="badge bg-dark border border-secondary text-secondary me-2">WebTech (HTML5/CSS3/JS)</span>
+                    <span class="badge bg-dark border border-secondary text-secondary">DBMS (SQLite3 Relational DB)</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Styled Confirmation & Alert Modal (Replaces native browser confirm/alert) -->
+    <div class="modal fade" id="cpConfirmModal" tabindex="-1" aria-labelledby="cpConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="cpModalIconWrap" class="rounded-circle d-flex align-items-center justify-content-center bg-danger bg-opacity-10 text-danger" style="width: 46px; height: 46px;">
+                            <i id="cpModalIcon" class="bi bi-exclamation-triangle-fill fs-4"></i>
+                        </div>
+                        <h5 class="modal-title fw-bold mb-0 text-dark" id="cpConfirmTitle">Confirm Action</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body px-4 py-3 text-muted" id="cpConfirmMessage">
+                    Are you sure you want to proceed?
+                </div>
+                <div class="modal-footer border-0 bg-light px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-3 px-3" id="cpModalCancelBtn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger rounded-3 px-4 fw-semibold" id="cpModalConfirmBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

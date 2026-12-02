@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account | Cloud Platter Cloud Kitchen{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card card-custom p-4 shadow">
+                <div class="text-center mb-4">
+                    <div class="d-inline-block bg-danger bg-opacity-10 text-danger p-3 rounded-circle mb-2">
+                        <i class="bi bi-person-plus fs-2"></i>
+                    </div>
+                    <h3 class="fw-bold">Create Account</h3>
+                    <p class="text-muted small">Select your role to access either Customer ordering or Admin management</p>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.errors %}
+                        <div class="alert alert-danger p-2 small">
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <div><strong>{{ field.label }}:</strong> {{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Username *</label>
+                            {{ form.username }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Email Address *</label>
+                            {{ form.email }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">First Name</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Last Name</label>
+                            {{ form.last_name }}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold text-danger">Select Role (Role-Based Authentication) *</label>
+                            {{ form.role }}
+                            <small class="text-muted">Choose <strong>Customer</strong> to browse food, customize cart, and order; or <strong>Admin</strong> to manage dishes, files, and users.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phone Number *</label>
+                            {{ form.phone }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Default Delivery / Office Address *</label>
+                            {{ form.address }}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Password *</label>
+                            {{ form.password }}
+                            <small class="text-muted">Min 8 chars with Uppercase, Lowercase &amp; Special character.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Confirm Password *</label>
+                            {{ form.confirm_password }}
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary-custom w-100 py-2 fs-6">
+                            <i class="bi bi-check2-circle me-1"></i> Register Account
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mt-4 text-center border-top pt-3">
+                    <p class="text-muted small mb-0">Already registered? <a href="{% url 'login' %}" class="text-danger fw-bold text-decoration-none">Sign In Here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

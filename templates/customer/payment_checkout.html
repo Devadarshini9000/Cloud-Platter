@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment & Checkout | Cloud Platter Cloud Kitchen{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1"><i class="bi bi-credit-card-2-front text-danger me-2"></i>Checkout & Payment</h2>
+        <p class="text-muted mb-0">Confirm delivery address, review cost breakdown with tax & charges, and choose payment method.</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="row g-4">
+            <!-- Left Column: Delivery Address & Payment Method -->
+            <div class="col-lg-7">
+                <!-- Delivery Address Card (Editable) -->
+                <div class="card card-custom p-4 mb-4 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-geo-alt-fill text-danger me-2"></i>Delivery Address & Contact
+                        </h5>
+                        <span class="badge bg-light text-primary border">Editable for this order</span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Customer Full Name *</label>
+                            {{ form.customer_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Contact Phone Number *</label>
+                            {{ form.customer_phone }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Delivery Address (Edit as needed) *</label>
+                            {{ form.delivery_address }}
+                            <small class="text-muted">Enter complete street address, apartment/flat number, and nearest landmark.</small>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Chef / Delivery Special Instructions</label>
+                            {{ form.special_instructions }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Choose Payment Method Card -->
+                <div class="card card-custom p-4 shadow-sm">
+                    <h5 class="fw-bold border-bottom pb-2 mb-3">
+                        <i class="bi bi-wallet2 text-success me-2"></i>Choose Payment Method
+                    </h5>
+
+                    <div class="d-flex flex-column gap-3">
+                        {% for choice_val, choice_label in form.payment_method.field.choices %}
+                            <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between hover-shadow">
+                                <div class="form-check d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="radio" name="payment_method" id="pm_{{ choice_val }}" value="{{ choice_val }}" {% if forloop.first %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold fs-6" for="pm_{{ choice_val }}">
+                                        {{ choice_label }}
+                                    </label>
+                                </div>
+                                <div>
+                                    {% if choice_val == 'COD' %}
+                                        <span class="badge bg-secondary"><i class="bi bi-cash me-1"></i>Pay on Arrival</span>
+                                    {% elif choice_val == 'UPI' %}
+                                        <span class="badge bg-success"><i class="bi bi-qr-code-scan me-1"></i>GooglePay / PhonePe / Paytm</span>
+                                    {% elif choice_val == 'CARD' %}
+                                        <span class="badge bg-primary"><i class="bi bi-credit-card me-1"></i>Visa / Mastercard / RuPay</span>
+                                    {% elif choice_val == 'NETBANKING' %}
+                                        <span class="badge bg-info text-dark"><i class="bi bi-bank me-1"></i>All Major Banks</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Order Items & Total Cost Breakdown with Tax and Delivery Charges -->
+            <div class="col-lg-5">
+                <div class="card card-custom p-4 shadow-sm sticky-top" style="top: 85px;">
+                    <h5 class="fw-bold mb-3 border-bottom pb-2">
+                        <i class="bi bi-receipt text-secondary me-2"></i>Cost Breakdown & Items
+                    </h5>
+
+                    <!-- Itemized List -->
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for menu_item, qty, item_subtotal in order_items %}
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold">{{ qty }}x {{ menu_item.name }}</div>
+                                    <small class="text-muted">₹{{ menu_item.price }} each &bull; {{ menu_item.category.name }}</small>
+                                </div>
+                                <span class="fw-bold text-dark">₹{{ item_subtotal }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+
+                    <!-- Financial Summary Breakdown (Discount, Tax & Delivery Charges) -->
+                    <div class="bg-light p-3 rounded-3 mb-3 border">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Items Subtotal:</span>
+                            <span class="fw-bold">₹{{ subtotal }}</span>
+                        </div>
+                        {% if discount_amount > 0 %}
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span>Coupon ({{ applied_coupon.code }}):</span>
+                                <span class="fw-bold">-₹{{ discount_amount }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Tax & GST (5%):</span>
+                            <span class="fw-bold text-dark">+₹{{ tax_amount }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Cloud Delivery Charges:</span>
+                            <span class="fw-bold text-dark">+₹{{ delivery_fee }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between align-items-center pt-1">
+                            <div>
+                                <span class="fs-5 fw-bold text-dark">Total Payable Cost:</span>
+                                <div class="small text-muted">Inclusive of taxes & delivery</div>
+                            </div>
+                            <span class="fs-3 fw-bold text-danger">₹{{ total_amount }}</span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary-custom py-2 fs-5 fw-bold shadow">
+                            <i class="bi bi-check2-circle me-1"></i> Place Order (₹{{ total_amount }})
+                        </button>
+                        <a href="{% url 'cart' %}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-left me-1"></i> Back to Cart
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

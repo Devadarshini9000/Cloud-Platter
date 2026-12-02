@@ -1,0 +1,40 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Django generated files
+*.log
+staticfiles/
+
+# Local database
+db.sqlite3
+db.sqlite3-journal
+
+# User-uploaded files
+media/profile_pics/
+media/kitchen_files/
+
+# Generated emails
+sent_emails/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

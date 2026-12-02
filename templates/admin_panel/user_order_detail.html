@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}Order History for {{ target_user.username }} | Cloud Platter{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <!-- Back Button -->
+    <div class="mb-3">
+        <a href="{% url 'user_list' %}" class="text-decoration-none text-muted small">
+            <i class="bi bi-arrow-left me-1"></i> Back to All Users
+        </a>
+    </div>
+
+    <!-- User Profile Details Card (DBMS User Information Storage) -->
+    <div class="card card-custom p-4 mb-4 shadow-sm border-start border-4 border-info">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                {% if target_user.profile.avatar %}
+                    <img src="{{ target_user.profile.avatar.url }}" alt="{{ target_user.username }}" class="rounded-circle me-3 border shadow-sm" style="width: 70px; height: 70px; object-fit: cover; border: 2.5px solid #0284c7;">
+                {% else %}
+                    <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3 border text-secondary" style="width: 70px; height: 70px;">
+                        <i class="bi bi-person-fill fs-1"></i>
+                    </div>
+                {% endif %}
+                <div>
+                    <span class="badge bg-secondary text-uppercase mb-1">{{ target_user.profile.get_role_display|default:"Customer" }}</span>
+                    <h3 class="fw-bold mb-1">{{ target_user.first_name }} {{ target_user.last_name }} ({{ target_user.username }})</h3>
+                    <div class="text-muted">
+                        <i class="bi bi-envelope me-1"></i>{{ target_user.email }} &bull; 
+                        <i class="bi bi-telephone me-1"></i>{{ target_user.profile.phone|default:"No phone" }} &bull; 
+                        <i class="bi bi-calendar me-1"></i>Registered: {{ target_user.date_joined|date:"M d, Y" }}
+                    </div>
+                </div>
+            </div>
+            <div class="mt-2 mt-md-0 text-md-end">
+                <span class="text-muted small">Default Address:</span>
+                <div class="fw-semibold text-dark mb-2" style="max-width: 320px;">{{ target_user.profile.address|default:"Not specified" }}</div>
+                <a href="{% url 'admin_edit_user_profile' target_user.id %}" class="btn btn-sm btn-warning text-dark fw-semibold">
+                    <i class="bi bi-person-gear me-1"></i> Manage / Edit Profile & Photo
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Orders List Table -->
+    <div class="card card-custom shadow-sm">
+        <div class="card-header-custom d-flex justify-content-between align-items-center">
+            <span class="fs-5 fw-bold"><i class="bi bi-bag-check me-2 text-danger"></i>Order History for {{ target_user.username }}</span>
+            <span class="badge bg-light text-dark border">Total Orders: {{ orders.count }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Date & Time</th>
+                        <th>Delivery Address</th>
+                        <th>Payment Method</th>
+                        <th>Status</th>
+                        <th>Total Cost</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td class="fw-bold">#{{ order.order_number }}</td>
+                            <td>{{ order.created_at|date:"M d, Y @ h:i A" }}</td>
+                            <td>
+                                <small class="text-muted">{{ order.delivery_address|truncatewords:6 }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ order.get_payment_method_display }}</span>
+                            </td>
+                            <td>
+                                <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+                            </td>
+                            <td class="fw-bold text-danger">₹{{ order.total_amount|floatformat:2 }}</td>
+                            <td class="text-end text-nowrap">
+                                {% if order.status == 'CANCELLED' %}
+                                    {% if order.refund_status == 'NONE' %}
+                                        <form method="post" action="{% url 'admin_initiate_refund' order.id %}" class="d-inline me-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{% url 'user_order_history' target_user.id %}">
+                                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold">
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> Initiate Refund
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge bg-info text-dark me-1">Refund Initiated</span>
+                                    {% endif %}
+                                {% endif %}
+                                <a href="{% url 'order_detail' order.id %}" class="btn btn-sm btn-outline-secondary me-1">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                                <a href="{% url 'download_invoice' order.id %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 mb-2"></i>
+                                <div>This user has not placed any orders yet.</div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

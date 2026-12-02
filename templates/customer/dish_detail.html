@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ item.name }} | Cloud Platter{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="mb-3">
+        <a href="{% url 'menu' %}" class="text-decoration-none text-muted small">
+            <i class="bi bi-arrow-left me-1"></i> Back to Menu
+        </a>
+    </div>
+
+    <!-- Dish Overview Card -->
+    <div class="card card-custom p-4 mb-4 shadow-sm">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-5 text-center bg-light rounded-4 p-2">
+                {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.name }}" class="img-fluid rounded-4 shadow-sm" style="max-height: 360px; width: 100%; object-fit: contain;">
+                {% else %}
+                    <div class="rounded-4 bg-light d-flex align-items-center justify-content-center" style="height: 280px;">
+                        <i class="bi bi-egg-fried fs-1 text-muted"></i>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-md-7">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    {% if item.is_veg %}
+                        <span class="badge-veg"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> VEG</span>
+                    {% else %}
+                        <span class="badge-non-veg"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> NON-VEG</span>
+                    {% endif %}
+                    <span class="badge bg-light text-dark border">{{ item.category.name }}</span>
+                    {% if item.is_available %}
+                        <span class="badge bg-success">In Stock / Available</span>
+                    {% else %}
+                        <span class="badge bg-danger">Over / Out of Stock</span>
+                    {% endif %}
+                </div>
+
+                <h2 class="fw-bold mb-2">{{ item.name }}</h2>
+
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span class="fs-3 fw-bold text-danger">₹{{ item.price }}</span>
+                    <span class="badge bg-warning text-dark fs-6">
+                        <i class="bi bi-star-fill me-1"></i>
+                        {% if item.review_count > 0 %}{{ item.average_rating }} / 5.0{% else %}New{% endif %}
+                        ({{ item.review_count }} review{{ item.review_count|pluralize }})
+                    </span>
+                    <span class="text-muted small"><i class="bi bi-stopwatch me-1"></i>{{ item.preparation_time }} mins prep</span>
+                </div>
+
+                <p class="text-muted mb-4">{{ item.description|default:"Freshly prepared in our hygienic cloud kitchen." }}</p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    {% if item.is_available %}
+                        <a href="{% url 'add_to_cart' item.id %}" class="btn btn-primary-custom px-4">
+                            <i class="bi bi-cart-plus me-1"></i> Add to Cart
+                        </a>
+                    {% else %}
+                        <button class="btn btn-outline-danger px-4" disabled>Currently Over / Out of Stock</button>
+                    {% endif %}
+
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'toggle_wishlist' item.id %}?next={% url 'dish_detail' item.id %}" class="btn {% if is_wishlisted %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                            <i class="bi {% if is_wishlisted %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
+                            {% if is_wishlisted %}Saved in Favorites{% else %}Save to Favorites{% endif %}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ratings & Reviews Section -->
+    <div class="row g-4">
+        <!-- Submit / Edit Review Form -->
+        <div class="col-lg-5">
+            <div class="card card-custom p-4 shadow-sm">
+                <h5 class="fw-bold mb-3 border-bottom pb-2">
+                    <i class="bi bi-star-half text-warning me-2"></i>Rate & Review This Dish
+                </h5>
+
+                {% if not user.is_authenticated %}
+                    <p class="text-muted small mb-2">Please sign in to submit a rating and review.</p>
+                    <a href="{% url 'login' %}" class="btn btn-sm btn-outline-primary">Sign In</a>
+                {% elif can_review %}
+                    <form method="post" action="{% url 'submit_review' item.id %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Your Star Rating *</label>
+                            {{ form.rating }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Your Review</label>
+                            {{ form.comment }}
+                        </div>
+                        <button type="submit" class="btn btn-primary-custom w-100">
+                            <i class="bi bi-send me-1"></i>
+                            {% if existing_review %}Update Review{% else %}Submit Review{% endif %}
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="alert alert-light border text-muted small mb-0">
+                        <i class="bi bi-info-circle me-1 text-primary"></i>
+                        Only customers who have ordered <strong>{{ item.name }}</strong> can submit a verified rating and review.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Customer Reviews List -->
+        <div class="col-lg-7">
+            <div class="card card-custom p-4 shadow-sm">
+                <h5 class="fw-bold mb-3 border-bottom pb-2">
+                    <i class="bi bi-chat-quote text-danger me-2"></i>Customer Reviews ({{ reviews.count }})
+                </h5>
+
+                {% for review in reviews %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div class="d-flex align-items-center">
+                                {% if review.user.profile.avatar %}
+                                    <img src="{{ review.user.profile.avatar.url }}" alt="{{ review.user.username }}" class="rounded-circle me-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                {% else %}
+                                    <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                        <i class="bi bi-person-fill text-secondary"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <span class="fw-bold text-dark">{{ review.user.get_full_name|default:review.user.username }}</span>
+                                    <span class="badge bg-success bg-opacity-10 text-success ms-1" style="font-size: 0.68rem;">Verified Buyer</span>
+                                </div>
+                            </div>
+                            <span class="badge bg-warning text-dark">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}
+                                {% endfor %}
+                                ({{ review.rating }}/5)
+                            </span>
+                        </div>
+                        {% if review.comment %}
+                            <p class="mb-1 text-dark small mt-2">{{ review.comment }}</p>
+                        {% endif %}
+                        <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="text-muted text-center py-4 mb-0">No reviews yet. Order this dish and be the first to review it!</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

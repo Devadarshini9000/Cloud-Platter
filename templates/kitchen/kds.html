@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Kitchen Display System (KDS) | Cloud Platter{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-lg-5" id="kds-container">
+    <!-- Header with Live Refresh Indicator -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-tv text-warning me-2"></i>Kitchen Display System (KDS)
+            </h2>
+            <p class="text-muted mb-0">Active kitchen order tickets & station preparation board</p>
+        </div>
+        <div class="d-flex align-items-center gap-3 mt-2 mt-md-0">
+            <span class="badge bg-secondary p-2" id="kds-refresh-timer">
+                <i class="bi bi-arrow-repeat me-1"></i> Auto-refresh in 30s
+            </span>
+            <a href="{% url 'kds' %}" class="btn btn-sm btn-outline-dark">
+                <i class="bi bi-arrow-clockwise"></i> Refresh Now
+            </a>
+            <a href="{% url 'audit_list' %}" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-shield-check me-1"></i> Safety Audits
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Buttons -->
+    <div class="d-flex gap-2 mb-4">
+        <a href="{% url 'kds' %}" class="btn btn-sm {% if current_filter == 'ALL' %}btn-dark{% else %}btn-outline-dark{% endif %}">
+            All Active Tickets ({{ orders.count }})
+        </a>
+        <a href="{% url 'kds' %}?status=PENDING" class="btn btn-sm {% if current_filter == 'PENDING' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+            Pending Orders
+        </a>
+        <a href="{% url 'kds' %}?status=PREPARING" class="btn btn-sm {% if current_filter == 'PREPARING' %}btn-warning text-dark{% else %}btn-outline-warning text-dark{% endif %}">
+            In Preparation / Cooking
+        </a>
+        <a href="{% url 'kds' %}?status=READY" class="btn btn-sm {% if current_filter == 'READY' %}btn-success{% else %}btn-outline-success{% endif %}">
+            Ready for Dispatch
+        </a>
+    </div>
+
+    <!-- Tickets Grid -->
+    <div class="row g-3">
+        {% for order in orders %}
+            <div class="col-xl-3 col-lg-4 col-md-6">
+                <div class="card kot-card kot-{{ order.status }} h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="badge bg-dark">#{{ order.order_number }}</span>
+                            <div class="small text-muted mt-1">{{ order.created_at|date:"h:i A" }} ({{ order.created_at|timesince }} ago)</div>
+                        </div>
+                        <span class="status-pill status-{{ order.status }}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </div>
+
+                    <!-- Items List -->
+                    <div class="my-2 border-top border-bottom py-2 flex-grow-1">
+                        <ul class="list-unstyled mb-0">
+                            {% for item in order.items.all %}
+                                <li class="d-flex justify-content-between align-items-center py-1">
+                                    <span class="fw-bold">{{ item.quantity }}x {{ item.item_name }}</span>
+                                    {% if item.menu_item and item.menu_item.is_veg %}
+                                        <span class="badge bg-success bg-opacity-25 text-success" style="font-size: 0.65rem;">VEG</span>
+                                    {% else %}
+                                        <span class="badge bg-danger bg-opacity-25 text-danger" style="font-size: 0.65rem;">NON-VEG</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+
+                        {% if order.special_instructions %}
+                            <div class="alert alert-warning py-1 px-2 mt-2 mb-0 small">
+                                <strong>Note:</strong> {{ order.special_instructions }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="small text-muted mb-2">
+                        <i class="bi bi-geo-alt me-1"></i>{{ order.customer_name }} ({{ order.customer_phone }})
+                    </div>
+
+                    <!-- Status Transition Controls -->
+                    <form method="post" action="{% url 'update_order_status' order.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="kds">
+                        <div class="d-grid gap-1">
+                            {% if order.status == 'PENDING' %}
+                                <button type="submit" name="status" value="PREPARING" class="btn btn-warning btn-sm text-dark fw-bold">
+                                    <i class="bi bi-fire me-1"></i> Start Cooking
+                                </button>
+                            {% elif order.status == 'PREPARING' %}
+                                <button type="submit" name="status" value="READY" class="btn btn-info btn-sm text-white fw-bold">
+                                    <i class="bi bi-box-seam me-1"></i> Ready for Dispatch
+                                </button>
+                            {% elif order.status == 'READY' %}
+                                <button type="submit" name="status" value="DELIVERED" class="btn btn-success btn-sm fw-bold">
+                                    <i class="bi bi-check2-circle me-1"></i> Mark Delivered
+                                </button>
+                            {% endif %}
+                            <button type="submit" name="status" value="CANCELLED" class="btn btn-outline-secondary btn-sm"
+                                    data-confirm="Are you sure you want to cancel this kitchen ticket?"
+                                    data-confirm-title="Cancel Ticket?"
+                                    data-confirm-btn="Yes, Cancel"
+                                    data-confirm-style="danger">
+                                Cancel Ticket
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-check2-all text-success" style="font-size: 4rem;"></i>
+                <h4 class="mt-2 fw-bold">All Kitchen Orders Clear!</h4>
+                <p class="text-muted">No active orders in this queue right now.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

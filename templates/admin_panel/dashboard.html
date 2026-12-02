@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard | Cloud Platter Cloud Kitchen{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <!-- Header with Action Buttons -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-speedometer2 text-danger me-2"></i>Admin Operations Dashboard
+            </h2>
+            <p class="text-muted mb-0">Central management for cloud kitchen dishes, digital files, and user order logs</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-md-0">
+            <a href="{% url 'menu_item_create' %}" class="btn btn-primary-custom">
+                <i class="bi bi-plus-circle me-1"></i> Add Food Item
+            </a>
+            <a href="{% url 'file_manager' %}" class="btn btn-outline-info">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Upload File
+            </a>
+            <a href="{% url 'export_sales_csv' %}" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Sales CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-sm-6">
+            <div class="card card-custom p-3 border-start border-4 border-success shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small fw-semibold text-uppercase">Delivered Revenue</span>
+                        <h3 class="fw-bold text-success mb-0 mt-1">₹{{ total_revenue|floatformat:2 }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-circle">
+                        <i class="bi bi-currency-rupee fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card card-custom p-3 border-start border-4 border-primary shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small fw-semibold text-uppercase">Total Orders</span>
+                        <h3 class="fw-bold text-primary mb-0 mt-1">{{ total_orders }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-circle">
+                        <i class="bi bi-bag-check fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card card-custom p-3 border-start border-4 border-warning shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small fw-semibold text-uppercase">Menu Items</span>
+                        <h3 class="fw-bold text-warning mb-0 mt-1">{{ active_items_count }} / {{ total_items_count }}</h3>
+                        <small class="text-muted">In Stock / Total</small>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-circle">
+                        <i class="bi bi-egg-fried fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card card-custom p-3 border-start border-4 border-info shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small fw-semibold text-uppercase">Registered Users</span>
+                        <h3 class="fw-bold text-info mb-0 mt-1">{{ total_users_count }}</h3>
+                        <small class="text-muted">Stored in SQLite3</small>
+                    </div>
+                    <div class="bg-info bg-opacity-10 text-info p-3 rounded-circle">
+                        <i class="bi bi-people-fill fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Navigation Panels -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <a href="{% url 'menu_item_list' %}" class="card card-custom p-3 text-decoration-none text-dark h-100 d-flex align-items-center flex-row shadow-sm">
+                <div class="bg-danger bg-opacity-10 text-danger p-3 rounded-3 me-3">
+                    <i class="bi bi-card-list fs-2"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1">Manage Food Items (CRUD)</h5>
+                    <small class="text-muted">Add dishes, upload photos, toggle available/over status</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{% url 'file_manager' %}" class="card card-custom p-3 text-decoration-none text-dark h-100 d-flex align-items-center flex-row shadow-sm">
+                <div class="bg-info bg-opacity-10 text-info p-3 rounded-3 me-3">
+                    <i class="bi bi-folder-check fs-2"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1">Manage Files (Upload/Download)</h5>
+                    <small class="text-muted">Upload & download inspection reports, invoices, and menus</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{% url 'user_list' %}" class="card card-custom p-3 text-decoration-none text-dark h-100 d-flex align-items-center flex-row shadow-sm">
+                <div class="bg-success bg-opacity-10 text-success p-3 rounded-3 me-3">
+                    <i class="bi bi-person-lines-fill fs-2"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1">User Details & Order History</h5>
+                    <small class="text-muted">Inspect SQLite3 user data and their individual order records</small>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Orders Table -->
+    <div class="card card-custom shadow-sm">
+        <div class="card-header-custom d-flex justify-content-between align-items-center">
+            <span class="fs-5 fw-bold"><i class="bi bi-receipt me-2 text-danger"></i>Recent Customer Orders</span>
+            <span class="badge bg-light text-muted border">Showing latest 8 orders</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Customer</th>
+                        <th>Phone</th>
+                        <th>Payment Method</th>
+                        <th>Status</th>
+                        <th>Amount</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                        <tr>
+                            <td class="fw-bold">#{{ order.order_number }}</td>
+                            <td>{{ order.customer_name }}</td>
+                            <td>{{ order.customer_phone }}</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ order.get_payment_method_display }}</span>
+                            </td>
+                            <td>
+                                <form method="post" action="{% url 'admin_update_order_status' order.id %}" class="d-flex align-items-center gap-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="admin_dashboard">
+                                    <select name="status" class="form-select form-select-sm" style="min-width: 145px;" onchange="this.form.submit()">
+                                        {% for val, label in order.STATUS_CHOICES %}
+                                            <option value="{{ val }}" {% if order.status == val %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </form>
+                            </td>
+                            <td class="fw-bold text-danger">₹{{ order.total_amount|floatformat:2 }}</td>
+                            <td class="text-end text-nowrap">
+                                {% if order.status == 'CANCELLED' %}
+                                    {% if order.refund_status == 'NONE' %}
+                                        <form method="post" action="{% url 'admin_initiate_refund' order.id %}" class="d-inline me-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="admin_dashboard">
+                                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold"
+                                                    data-confirm="Initiate a refund of ₹{{ order.total_amount|floatformat:2 }} for Order #{{ order.order_number }}? It will be credited within 4 to 5 business days."
+                                                    data-confirm-title="Initiate Customer Refund"
+                                                    data-confirm-btn="Initiate Refund"
+                                                    data-confirm-style="warning">
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> Initiate Refund
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge bg-info text-dark me-1" title="Refund to {{ order.refund_destination }}">
+                                            <i class="bi bi-check-circle me-1"></i> Refund Initiated
+                                        </span>
+                                    {% endif %}
+                                {% endif %}
+                                <a href="{% url 'order_detail' order.id %}" class="btn btn-sm btn-outline-secondary me-1">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                                <a href="{% url 'download_invoice' order.id %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">No orders found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

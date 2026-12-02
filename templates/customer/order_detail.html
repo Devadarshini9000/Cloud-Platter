@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.order_number }} | Cloud Platter{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <!-- Breadcrumb -->
+    <div class="mb-3">
+        <a href="{% url 'order_history' %}" class="text-decoration-none text-muted small">
+            <i class="bi bi-arrow-left me-1"></i> Back to Orders
+        </a>
+    </div>
+
+    <!-- Status Tracking Card -->
+    <div class="card card-custom p-4 mb-4 shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-3">
+            <div>
+                <span class="text-muted small">Order Number:</span>
+                <h3 class="fw-bold mb-0">#{{ order.order_number }}</h3>
+                <small class="text-muted">Placed on {{ order.created_at|date:"M d, Y @ h:i A" }} &bull; Payment via <strong>{{ order.get_payment_method_display }}</strong></small>
+            </div>
+            <div class="mt-2 mt-md-0 d-flex flex-wrap gap-2 align-items-center">
+                {% if order.status != 'DELIVERED' and order.status != 'CANCELLED' %}
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success" id="liveTrackingBadge">
+                        <i class="bi bi-broadcast me-1"></i> Live Tracking Active
+                    </span>
+                {% endif %}
+                <span id="orderStatusPill" class="status-pill status-{{ order.status }} fs-6 px-3 py-1">
+                    <i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i> <span id="orderStatusText">{{ order.get_status_display }}</span>
+                </span>
+                {% if user.profile.role == 'admin' or user.is_superuser %}
+                    <form method="post" action="{% url 'admin_update_order_status' order.id %}" class="d-flex align-items-center gap-1">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'order_detail' order.id %}">
+                        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                            {% for val, label in order.STATUS_CHOICES %}
+                                <option value="{{ val }}" {% if order.status == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                {% endif %}
+                {% if user == order.customer and order.status in 'PENDING,PREPARING' %}
+                    <form method="post" action="{% url 'cancel_order' order.id %}" class="d-inline"
+                          data-confirm="Are you sure you want to cancel Order #{{ order.order_number }}? Your refund will be initiated by Admin within 4 to 5 business days."
+                          data-confirm-title="Cancel Order #{{ order.order_number }}?"
+                          data-confirm-btn="Yes, Cancel Order"
+                          data-confirm-style="danger">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-x-circle me-1"></i> Cancel Order
+                        </button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'download_invoice' order.id %}" class="btn btn-danger btn-sm">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Download Tax Invoice (PDF)
+                </a>
+            </div>
+        </div>
+
+        {% if order.status == 'CANCELLED' %}
+            {% if order.refund_status == 'INITIATED' %}
+                <div class="alert alert-info border-info d-flex align-items-center mb-3" role="alert">
+                    <i class="bi bi-arrow-counterclockwise fs-4 me-3 text-info"></i>
+                    <div>
+                        <strong class="d-block">Refund Initiated!</strong>
+                        Your refund of <strong>₹{{ order.total_amount|floatformat:2 }}</strong> has been initiated by Admin on {{ order.refund_initiated_at|date:"M d, Y, h:i A" }}.
+                        The amount will be credited to your <strong>{{ order.refund_destination }}</strong> within <strong>4 to 5 business days</strong>.
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-warning border-warning d-flex align-items-center mb-3" role="alert">
+                    <i class="bi bi-exclamation-triangle fs-4 me-3 text-warning"></i>
+                    <div>
+                        <strong class="d-block">Order Cancelled — Refund Pending</strong>
+                        Admin will initiate your refund of <strong>₹{{ order.total_amount|floatformat:2 }}</strong> shortly
+                        (to your <strong>Cloud Platter App Wallet</strong> for COD, or your <strong>original payment method</strong> within 4 to 5 business days).
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <!-- Visual Progress Tracker -->
+        <div class="row text-center mt-3 g-2">
+            <div class="col">
+                <div id="step-PENDING" class="p-2 rounded {% if order.status in 'PENDING,PREPARING,READY,DELIVERED' %}bg-primary text-white{% else %}bg-light text-muted{% endif %}">
+                    <i class="bi bi-receipt"></i>
+                    <div class="small fw-bold">Order Received</div>
+                    <div class="opacity-75" style="font-size: 0.68rem;">0 - 1 min</div>
+                </div>
+            </div>
+            <div class="col">
+                <div id="step-PREPARING" class="p-2 rounded {% if order.status in 'PREPARING,READY,DELIVERED' %}bg-warning text-dark{% else %}bg-light text-muted{% endif %}">
+                    <i class="bi bi-fire"></i>
+                    <div class="small fw-bold">In Kitchen Cooking</div>
+                    <div class="opacity-75" style="font-size: 0.68rem;">1 - 2 mins</div>
+                </div>
+            </div>
+            <div class="col">
+                <div id="step-READY" class="p-2 rounded {% if order.status in 'READY,DELIVERED' %}bg-info text-white{% else %}bg-light text-muted{% endif %}">
+                    <i class="bi bi-box-seam"></i>
+                    <div class="small fw-bold">Ready for Dispatch</div>
+                    <div class="opacity-75" style="font-size: 0.68rem;">2 - 4 mins</div>
+                </div>
+            </div>
+            <div class="col">
+                <div id="step-DELIVERED" class="p-2 rounded {% if order.status == 'DELIVERED' %}bg-success text-white{% else %}bg-light text-muted{% endif %}">
+                    <i class="bi bi-check2-circle"></i>
+                    <div class="small fw-bold">Delivered</div>
+                    <div class="opacity-75" style="font-size: 0.68rem;">4 - 6 mins</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items & Delivery Details -->
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card card-custom p-4 shadow-sm">
+                <h5 class="fw-bold mb-3 border-bottom pb-2">Itemized Order Summary</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Item Description</th>
+                                <th>Unit Price</th>
+                                <th>Quantity</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.items.all %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        <div class="fw-bold">{{ item.item_name }}</div>
+                                        {% if item.menu_item %}
+                                            <a href="{% url 'dish_detail' item.menu_item.id %}" class="badge bg-warning text-dark text-decoration-none mt-1">
+                                                <i class="bi bi-star-fill me-1"></i>Rate & Review
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                    <td>₹{{ item.price }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td class="text-end fw-bold text-dark">₹{{ item.subtotal }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="text-end text-muted">Items Subtotal:</td>
+                                <td class="text-end fw-bold">₹{{ order.subtotal }}</td>
+                            </tr>
+                            {% if order.discount_amount > 0 %}
+                                <tr class="text-success">
+                                    <td colspan="4" class="text-end">Coupon Discount ({{ order.coupon_code }}):</td>
+                                    <td class="text-end fw-bold">-₹{{ order.discount_amount }}</td>
+                                </tr>
+                            {% endif %}
+                            <tr>
+                                <td colspan="4" class="text-end text-muted">Tax & GST (5%):</td>
+                                <td class="text-end fw-bold">+₹{{ order.tax_amount }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end text-muted">Cloud Delivery Charges:</td>
+                                <td class="text-end fw-bold">+₹{{ order.delivery_fee }}</td>
+                            </tr>
+                            <tr class="table-light">
+                                <td colspan="4" class="text-end fw-bold fs-5">Total Paid / Payable:</td>
+                                <td class="text-end fw-bold fs-5 text-danger">₹{{ order.total_amount }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card card-custom p-4 shadow-sm">
+                <h5 class="fw-bold mb-3 border-bottom pb-2">Delivery & Payment Info</h5>
+                <div class="mb-3">
+                    <span class="text-muted small">Recipient Name:</span>
+                    <div class="fw-bold">{{ order.customer_name }}</div>
+                </div>
+                <div class="mb-3">
+                    <span class="text-muted small">Contact Mobile:</span>
+                    <div class="fw-bold">{{ order.customer_phone }}</div>
+                </div>
+                <div class="mb-3">
+                    <span class="text-muted small">Delivery Address:</span>
+                    <div class="p-2 bg-light rounded border">{{ order.delivery_address }}</div>
+                </div>
+                <div class="mb-3">
+                    <span class="text-muted small">Payment Method:</span>
+                    <div>
+                        <span class="badge bg-secondary fs-6">{{ order.get_payment_method_display }}</span>
+                        <span id="orderPaymentStatus" class="badge bg-success ms-1">{{ order.payment_status }}</span>
+                    </div>
+                </div>
+                {% if order.special_instructions %}
+                    <div class="mt-2 p-2 bg-light rounded border">
+                        <span class="text-muted small fw-bold">Chef Instructions:</span>
+                        <div class="small fst-italic">{{ order.special_instructions }}</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let currentStatus = "{{ order.status }}";
+    if (currentStatus === 'DELIVERED' || currentStatus === 'CANCELLED') {
+        return;
+    }
+
+    const statusUrl = "{% url 'order_status_json' order.id %}";
+    const pill = document.getElementById('orderStatusPill');
+    const pillText = document.getElementById('orderStatusText');
+    const payBadge = document.getElementById('orderPaymentStatus');
+    const liveBadge = document.getElementById('liveTrackingBadge');
+
+    const stepClasses = {
+        'PENDING':   ['bg-primary', 'text-white'],
+        'PREPARING': ['bg-warning', 'text-dark'],
+        'READY':     ['bg-info', 'text-white'],
+        'DELIVERED': ['bg-success', 'text-white'],
+    };
+    const orderRank = { 'PENDING': 0, 'PREPARING': 1, 'READY': 2, 'DELIVERED': 3 };
+
+    const updateUI = (data) => {
+        if (pill && pillText) {
+            pill.className = `status-pill status-${data.status} fs-6 px-3 py-1`;
+            pillText.textContent = data.status_display;
+        }
+        if (payBadge && data.payment_status) {
+            payBadge.textContent = data.payment_status;
+        }
+
+        const currentRank = orderRank[data.status] ?? -1;
+        Object.keys(stepClasses).forEach(stepKey => {
+            const el = document.getElementById(`step-${stepKey}`);
+            if (!el) return;
+            el.classList.remove('bg-light', 'text-muted', 'bg-primary', 'bg-warning', 'bg-info', 'bg-success', 'text-white', 'text-dark');
+            if (orderRank[stepKey] <= currentRank) {
+                el.classList.add(...stepClasses[stepKey]);
+            } else {
+                el.classList.add('bg-light', 'text-muted');
+            }
+        });
+
+        if (data.status === 'DELIVERED' || data.status === 'CANCELLED') {
+            if (liveBadge) liveBadge.remove();
+            clearInterval(poller);
+        }
+    };
+
+    const poller = setInterval(() => {
+        fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (data && data.status) {
+                    updateUI(data);
+                }
+            })
+            .catch(() => {});
+    }, 5000);
+});
+</script>
+{% endblock %}

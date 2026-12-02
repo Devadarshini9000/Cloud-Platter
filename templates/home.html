@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cloud Platter | Cloud Kitchen Management Platform{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Banner -->
+    <div class="p-5 mb-5 rounded-4 text-white shadow-sm" style="background: linear-gradient(135deg, #111a28 0%, #1d3557 60%, #e63946 100%);">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <span class="badge bg-danger px-3 py-2 text-uppercase mb-3 fw-bold" style="letter-spacing: 1px;">Cloud Kitchen Management Hub</span>
+                <h1 class="display-5 fw-bold mb-3">Cloud Platter Virtual Kitchen</h1>
+                <p class="lead mb-4 text-light opacity-90">
+                    A comprehensive, dual-role system powering digital food ordering for Customers and complete operational CRUD & file oversight for Admins. Built with Django, HTML5, CSS3, JavaScript, and an SQLite3 database.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'menu' %}" class="btn btn-primary-custom btn-lg">
+                        <i class="bi bi-cart4 me-2"></i>Explore Menu & Order
+                    </a>
+                    {% if not user.is_authenticated %}
+                        <a href="{% url 'register' %}" class="btn btn-outline-light btn-lg">
+                            <i class="bi bi-person-plus me-2"></i>Create Role Account
+                        </a>
+                    {% else %}
+                        <a href="{% url 'dashboard_dispatch' %}" class="btn btn-outline-light btn-lg">
+                            <i class="bi bi-speedometer2 me-2"></i>Go to Portal
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block text-center">
+                <i class="bi bi-fire text-danger" style="font-size: 8rem; opacity: 0.9;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2 Roles Architecture Highlight -->
+    <div class="row g-4 mb-5">
+        <!-- Customer Role Card -->
+        <div class="col-md-6">
+            <div class="card card-custom h-100 p-4 border-start border-4 border-primary">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-circle me-3">
+                        <i class="bi bi-person-check fs-2"></i>
+                    </div>
+                    <div>
+                        <h4 class="card-title mb-0 fw-bold">Customer Portal</h4>
+                        <small class="text-muted">Digital Dining & Order Fulfillment</small>
+                    </div>
+                </div>
+                <p class="card-text text-muted">
+                    Explore visual menus with instant search, filter dishes by category, manage dynamic session carts with live quantity adjustments, choose payment methods with tax and delivery fee breakdowns, edit delivery addresses, download PDF invoices, and manage user profile details stored in SQLite3.
+                </p>
+                <div class="mt-auto pt-2">
+                    <a href="{% url 'menu' %}" class="btn btn-sm btn-outline-primary fw-semibold">
+                        Browse Dishes <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Role Card -->
+        <div class="col-md-6">
+            <div class="card card-custom h-100 p-4 border-start border-4 border-warning">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-circle me-3">
+                        <i class="bi bi-shield-lock fs-2"></i>
+                    </div>
+                    <div>
+                        <h4 class="card-title mb-0 fw-bold">Admin Management</h4>
+                        <small class="text-muted">Kitchen Operations & Data Control</small>
+                    </div>
+                </div>
+                <p class="card-text text-muted">
+                    Full CRUD on food items with cost and photo uploads, toggle food availability ("Available" vs "Over / Out of Stock"), manage kitchen files (upload, view, download, and delete reports and compliance documents), monitor overall business metrics on the executive dashboard, and inspect stored user records with complete order histories.
+                </p>
+                <div class="mt-auto pt-2">
+                    {% if user.is_authenticated and user.profile.role == 'admin' %}
+                        <a href="{% url 'admin_dashboard' %}" class="btn btn-sm btn-warning text-dark fw-semibold">
+                            Admin Dashboard <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-sm btn-outline-warning text-dark fw-semibold">
+                            Sign In as Admin <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Featured Food Specialties -->
+    {% if featured_items %}
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1">Featured Kitchen Dishes</h3>
+                <p class="text-muted mb-0">Freshly crafted and packaged in our cloud kitchen</p>
+            </div>
+            <a href="{% url 'menu' %}" class="btn btn-sm btn-outline-danger">View Full Menu</a>
+        </div>
+
+        <div class="row g-4">
+            {% for item in featured_items %}
+                <div class="col-md-4 col-sm-6">
+                    <div class="card card-custom dish-card h-100">
+                        <div class="dish-img-container position-relative">
+                            <a href="{% url 'dish_detail' item.id %}" class="d-flex align-items-center justify-content-center w-100 h-100">
+                                {% if item.image %}
+                                    <img src="{{ item.image.url }}" alt="{{ item.name }}" class="dish-img">
+                                {% else %}
+                                    <div class="d-flex align-items-center justify-content-center h-100 bg-light text-secondary w-100">
+                                        <i class="bi bi-cup-hot fs-1"></i>
+                                    </div>
+                                {% endif %}
+                            </a>
+                            <div class="position-absolute top-0 start-0 m-2">
+                                {% if item.is_veg %}
+                                    <span class="badge-veg"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> VEG</span>
+                                {% else %}
+                                    <span class="badge-non-veg"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> NON-VEG</span>
+                                {% endif %}
+                            </div>
+                            {% if user.is_authenticated %}
+                                <div class="position-absolute top-0 end-0 m-2">
+                                    <a href="{% url 'toggle_wishlist' item.id %}?next=home" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Save to Favorites">
+                                        <i class="bi {% if item.id in wishlist_ids %}bi-heart-fill text-danger{% else %}bi-heart text-secondary{% endif %}"></i>
+                                    </a>
+                                </div>
+                            {% endif %}
+                            <div class="position-absolute bottom-0 end-0 m-2">
+                                {% if item.is_available %}
+                                    <span class="badge bg-success text-white">In Stock</span>
+                                {% else %}
+                                    <span class="badge bg-danger text-white">Over / Out of Stock</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <h5 class="card-title fw-bold mb-0">
+                                    <a href="{% url 'dish_detail' item.id %}" class="text-decoration-none text-dark">{{ item.name }}</a>
+                                </h5>
+                                <span class="fw-bold text-danger fs-5">₹{{ item.price }}</span>
+                            </div>
+                            <div class="mb-2">
+                                <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">{{ item.category.name }}</span>
+                                {% if item.review_count > 0 %}
+                                    <span class="badge bg-warning text-dark ms-1" style="font-size: 0.72rem;">
+                                        <i class="bi bi-star-fill"></i> {{ item.average_rating }} ({{ item.review_count }})
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <p class="card-text text-muted small flex-grow-1">{{ item.description|truncatewords:12 }}</p>
+                            
+                            {% if item.is_available %}
+                                <a href="{% url 'add_to_cart' item.id %}" class="btn btn-sm btn-primary-custom w-100">
+                                    <i class="bi bi-plus-circle me-1"></i> Add to Cart
+                                </a>
+                            {% else %}
+                                <button class="btn btn-sm btn-secondary w-100" disabled>
+                                    <i class="bi bi-x-circle me-1"></i> Currently Over
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

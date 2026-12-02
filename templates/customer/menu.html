@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Food Menu | Cloud Platter Cloud Kitchen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header with Search & Veg Filter -->
+    <div class="row align-items-center mb-4 g-3">
+        <div class="col-md-6">
+            <h2 class="fw-bold mb-1"><i class="bi bi-fire text-danger me-2"></i>Cloud Kitchen Menu</h2>
+            <p class="text-muted mb-0">Hygienic, chef-curated meals. Freshly prepared upon order.</p>
+        </div>
+        <div class="col-md-6">
+            <form method="get" action="{% url 'menu' %}" class="d-flex gap-2">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="menuSearchInput" name="q" class="form-control" placeholder="Search dishes (e.g. Pizza, Burger, Biryani)..." value="{{ query }}">
+                </div>
+                <a href="{% url 'menu' %}?veg={% if veg_only %}0{% else %}1{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}" 
+                   class="btn {% if veg_only %}btn-success{% else %}btn-outline-success{% endif %} d-flex align-items-center text-nowrap">
+                    <i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i> Veg Only
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Category Filter Pills -->
+    <div class="d-flex flex-wrap gap-2 mb-4 pb-2 border-bottom">
+        <a href="{% url 'menu' %}{% if veg_only %}?veg=1{% endif %}" 
+           class="btn btn-sm {% if not selected_category %}btn-secondary-custom{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+            All Categories
+        </a>
+        {% for cat in categories %}
+            <a href="{% url 'menu' %}?category={{ cat.id }}{% if veg_only %}&veg=1{% endif %}" 
+               class="btn btn-sm {% if selected_category == cat.id|stringformat:'i' %}btn-secondary-custom{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+                {{ cat.name }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <!-- Menu Items Grid -->
+    <div class="row g-4" id="menuDishesContainer">
+        {% for item in items %}
+            <div class="col-lg-4 col-md-6 menu-dish-col" data-category="{{ item.category.name }}">
+                <div class="card card-custom dish-card h-100 {% if not item.is_available %}opacity-75{% endif %}">
+                    <div class="dish-img-container position-relative">
+                        <a href="{% url 'dish_detail' item.id %}" class="d-flex align-items-center justify-content-center w-100 h-100">
+                            {% if item.image %}
+                                <img src="{{ item.image.url }}" alt="{{ item.name }}" class="dish-img">
+                            {% else %}
+                                <div class="d-flex flex-column align-items-center justify-content-center h-100 bg-light text-secondary w-100">
+                                    <i class="bi bi-egg-fried fs-1 mb-1"></i>
+                                    <span class="small text-muted">Fresh Kitchen Prep</span>
+                                </div>
+                            {% endif %}
+                        </a>
+
+                        <!-- Veg / Non-Veg Badge -->
+                        <div class="position-absolute top-0 start-0 m-2">
+                            {% if item.is_veg %}
+                                <span class="badge-veg"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> VEG</span>
+                            {% else %}
+                                <span class="badge-non-veg"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> NON-VEG</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Availability & Wishlist Badges -->
+                        <div class="position-absolute top-0 end-0 m-2 d-flex align-items-center gap-1">
+                            {% if item.is_available %}
+                                <span class="badge bg-success shadow-sm">
+                                    <i class="bi bi-check-circle me-1"></i> Available
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger shadow-sm">
+                                    <i class="bi bi-x-circle me-1"></i> Over / Out of Stock
+                                </span>
+                            {% endif %}
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'toggle_wishlist' item.id %}?next=menu" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Save to Favorites">
+                                    <i class="bi {% if item.id in wishlist_ids %}bi-heart-fill text-danger{% else %}bi-heart text-secondary{% endif %}"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+
+                        <!-- Prep Time Badge -->
+                        <div class="position-absolute bottom-0 end-0 m-2">
+                            <span class="badge bg-dark bg-opacity-75 text-white" style="font-size: 0.72rem;">
+                                <i class="bi bi-stopwatch me-1"></i>{{ item.preparation_time }} mins
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <h5 class="card-title fw-bold dish-title mb-0">
+                                <a href="{% url 'dish_detail' item.id %}" class="text-decoration-none text-dark">{{ item.name }}</a>
+                            </h5>
+                            <span class="fw-bold text-danger fs-5">₹{{ item.price }}</span>
+                        </div>
+                        <div class="mb-2 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">{{ item.category.name }}</span>
+                                {% if item.review_count > 0 %}
+                                    <a href="{% url 'dish_detail' item.id %}" class="badge bg-warning text-dark text-decoration-none ms-1" style="font-size: 0.72rem;">
+                                        <i class="bi bi-star-fill"></i> {{ item.average_rating }} ({{ item.review_count }})
+                                    </a>
+                                {% endif %}
+                            </div>
+                            <a href="{% url 'dish_detail' item.id %}" class="small text-muted text-decoration-none">Reviews &rarr;</a>
+                        </div>
+                        <p class="card-text text-muted small dish-desc flex-grow-1">
+                            {{ item.description|default:"Hygienic kitchen preparation with authentic ingredients." }}
+                        </p>
+                        
+                        <div class="mt-2">
+                            {% if item.is_available %}
+                                <a href="{% url 'add_to_cart' item.id %}" class="btn btn-sm btn-primary-custom w-100">
+                                    <i class="bi bi-cart-plus me-1"></i> Add to Cart
+                                </a>
+                            {% else %}
+                                <button class="btn btn-sm btn-outline-danger w-100" disabled>
+                                    <i class="bi bi-slash-circle me-1"></i> Over / Out of Stock
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 py-5 text-center">
+                <i class="bi bi-emoji-neutral fs-1 text-muted"></i>
+                <h4 class="mt-2 text-secondary">No dishes match your criteria</h4>
+                <p class="text-muted">Try resetting search keywords or category filters.</p>
+                <a href="{% url 'menu' %}" class="btn btn-outline-danger btn-sm">Reset All Filters</a>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
