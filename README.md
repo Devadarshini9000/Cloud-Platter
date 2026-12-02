@@ -75,6 +75,6 @@ A full-stack Web Technology (**HTML5, CSS3, JavaScript, Django**) and Database M
 
 ---
 
-## 🗄️ Relational Database Files (For DBMS Submissions & Viva)
+## 🗄️ Relational Database Files
 * [sql/schema.sql](file:///d:/cloud_kitchen/sql/schema.sql): Complete DDL table definitions, Primary Keys, Foreign Keys, `CHECK` constraints, and performance indexes for SQLite3.
 * [sql/queries.sql](file:///d:/cloud_kitchen/sql/queries.sql): DML & DQL queries featuring user info queries, multi-table `JOIN`s, tax & delivery aggregations, and customer order history lookups.
